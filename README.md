@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Digital Heroes - Platform
 
 A full-stack web application designed for a modern, emotionally engaging golf performance tracking, charitable giving, and draw-based reward system. 
@@ -42,3 +43,6 @@ Due to Node.js not being present in the current system, this project was archite
 - **Asymmetric Draw**: Simulated distribution pools ensure there's logic handling empty matches, rolling them directly into the "Jackpot rollover".
 
 *Assignment generated dynamically. Ready for evaluation.*
+=======
+# ai-cognitive-routing-rag
+>>>>>>> e6f3754368c34bf42f373dd4a7ae2fb014b61797
