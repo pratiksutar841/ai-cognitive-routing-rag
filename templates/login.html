@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Digital Heroes</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body style="display: flex; align-items: center; justify-content: center; min-height: 100vh;">
+
+    <div class="glass-card" style="width: 100%; max-width: 400px;">
+        <h2 style="text-align: center; margin-bottom: 2rem;" class="logo">Digital Heroes</h2>
+        
+        <!-- Toggle View -->
+        <div style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+            <button onclick="document.getElementById('login-form').classList.remove('hidden'); document.getElementById('reg-form').classList.add('hidden');" style="flex: 1; padding: 0.5rem; background: transparent; color: white; border: 1px solid var(--primary); border-radius: 8px; cursor: pointer;">Login</button>
+            <button onclick="document.getElementById('reg-form').classList.remove('hidden'); document.getElementById('login-form').classList.add('hidden');" style="flex: 1; padding: 0.5rem; background: transparent; color: white; border: 1px solid var(--primary); border-radius: 8px; cursor: pointer;">Register</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" onsubmit="login(event)">
+            <div id="login-alert" class="hidden"></div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="email" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" class="form-control" required>
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%">Sign In</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="reg-form" class="hidden" onsubmit="register(event)">
+            <div id="reg-alert" class="hidden"></div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="reg_email" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="reg_password" class="form-control" required minlength="6">
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%">Create Account</button>
+        </form>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

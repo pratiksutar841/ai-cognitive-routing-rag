@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel | Digital Heroes</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <nav style="background: rgba(139,92,246, 0.1);">
+        <div class="logo">DH Admin Core</div>
+        <div class="nav-links">
+            <a href="/dashboard">Back to App</a>
+            <a href="#" onclick="logout()">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <!-- Admin Checks -->
+        <div id="admin-alert" class="alert alert-error hidden">You do not have access to this page.</div>
+
+        <div id="admin-content" class="grid-2" style="display: none;">
+            
+            <!-- Charity Management -->
+            <div class="glass-card">
+                <h3 style="margin-bottom: 1.5rem; color: #10b981;">Manage Charities</h3>
+                <form onsubmit="addCharity(event)" style="margin-bottom: 2rem;">
+                    <div id="charity-alert" class="hidden"></div>
+                    <div class="form-group">
+                        <label>Charity Name</label>
+                        <input type="text" id="c_name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="c_desc" class="form-control" rows="3" required></textarea>
+                    </div>
+                    <button type="submit" class="btn-primary" style="background: #10b981;">Add Charity</button>
+                </form>
+                
+                <h4 style="color: var(--text-muted); margin-bottom: 0.5rem;">Existing Charities</h4>
+                <ul id="charity-list" style="list-style:none;"></ul>
+            </div>
+
+            <!-- Draw Management -->
+            <div class="glass-card">
+                <h3 style="margin-bottom: 1.5rem; color: var(--accent);">Manage Draws</h3>
+                
+                <form onsubmit="createDraw(event)" style="margin-bottom: 1.5rem; display: flex; gap: 1rem;">
+                    <div style="flex: 1;">
+                        <input type="text" id="d_month" class="form-control" placeholder="Month (e.g. 2026-04)" required>
+                    </div>
+                    <button type="submit" class="btn-primary" style="background: var(--accent);">Create Draw</button>
+                </form>
+
+                <h4 style="color: var(--text-muted); margin-bottom: 0.5rem;">Previous Draws</h4>
+                <div style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px;">
+                    <ul id="draw-list" style="list-style:none;"></ul>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="run-draw-modal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; display: flex; align-items: center; justify-content: center;">
+        <div class="glass-card" style="width: 500px;">
+            <h3 style="margin-bottom: 1rem; color: var(--accent);">Execute Draw #<span id="active-draw-id"></span></h3>
+            <p style="color: var(--text-muted); margin-bottom: 1.5rem;">This will calculate matches against 5-score rolling averages and distribute the pool.</p>
+            
+            <div style="margin-bottom: 1.5rem;">
+                <label>
+                    <input type="checkbox" id="use_algo"> Use Player-Weighted Algorithm
+                </label>
+            </div>
+            
+            <div id="draw-results" class="hidden" style="margin-bottom: 1.5rem; background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 8px;">
+                <p><strong>Winning Numbers:</strong> <span id="res-numbers"></span></p>
+                <p><strong>5-Matches:</strong> <span id="res-5"></span></p>
+                <p><strong>4-Matches:</strong> <span id="res-4"></span></p>
+                <p><strong>3-Matches:</strong> <span id="res-3"></span></p>
+                <p><strong>Rolled Over:</strong> $<span id="res-rollover"></span></p>
+            </div>
+
+            <div style="display: flex; gap: 1rem;">
+                <button class="btn-primary" onclick="executeDraw()" style="flex: 1; background: var(--accent);">Run Draw</button>
+                <button class="btn-primary" onclick="closeDrawModal()" style="flex: 1; background: transparent; border: 1px solid var(--text-muted);">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+    <script>
+        let currentDrawId = null;
+
+        async function initAdmin() {
+            try {
+                // Verify admin visually
+                const res = await fetchWithAuth('/api/users/me');
+                if(!res) return;
+                const user = await res.json();
+                if(user.role !== 'admin') {
+                    document.getElementById('admin-alert').classList.remove('hidden');
+                    return;
+                }
+                
+                document.getElementById('admin-content').style.display = 'grid';
+                loadCharitiesAdmin();
+                loadDrawsAdmin();
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        async function loadCharitiesAdmin() {
+            const res = await fetch('/api/charities');
+            const data = await res.json();
+            const list = document.getElementById('charity-list');
+            list.innerHTML = '';
+            data.forEach(c => {
+                const li = document.createElement('li');
+                li.style.cssText = 'padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);';
+                li.innerHTML = `<strong>${c.name}</strong> - <span style="font-size:0.8rem; color:var(--text-muted);">${c.description.substring(0,30)}...</span>`;
+                list.appendChild(li);
+            });
+        }
+
+        async function addCharity(e) {
+            e.preventDefault();
+            const name = document.getElementById('c_name').value;
+            const desc = document.getElementById('c_desc').value;
+            
+            try {
+                await fetchWithAuth('/api/admin/charities', {
+                    method: 'POST',
+                    body: JSON.stringify({name: name, description: desc})
+                });
+                document.getElementById('c_name').value = '';
+                document.getElementById('c_desc').value = '';
+                loadCharitiesAdmin();
+                showAlert('charity-alert', 'Charity Added!', 'success');
+            } catch(e) {
+                showAlert('charity-alert', e.message);
+            }
+        }
+
+        async function loadDrawsAdmin() {
+            // Note: Currently no API for Admin to view *all* draws, only published ones. 
+            // In a real app we would add an admin endpoint. Using the public list for demo.
+            const res = await fetch('/api/draws');
+            const data = await res.json();
+            const list = document.getElementById('draw-list');
+            list.innerHTML = '';
+            data.forEach(d => {
+                const li = document.createElement('li');
+                li.style.cssText = 'padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.05);';
+                li.innerHTML = `<strong>${d.month}</strong> - ${d.winning_numbers || 'Not Run'}`;
+                list.appendChild(li);
+            });
+        }
+
+        async function createDraw(e) {
+            e.preventDefault();
+            const m = document.getElementById('d_month').value;
+            try {
+                const res = await fetchWithAuth('/api/admin/draws', {
+                    method: 'POST',
+                    body: JSON.stringify({month: m})
+                });
+                const d = await res.json();
+                openDrawModal(d.id);
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        function openDrawModal(id) {
+            currentDrawId = id;
+            document.getElementById('active-draw-id').innerText = id;
+            document.getElementById('draw-results').classList.add('hidden');
+            document.getElementById('res-numbers').innerText = '';
+            document.getElementById('run-draw-modal').classList.remove('hidden');
+        }
+
+        function closeDrawModal() {
+            document.getElementById('run-draw-modal').classList.add('hidden');
+            loadDrawsAdmin();
+        }
+
+        async function executeDraw() {
+            const algo = document.getElementById('use_algo').checked;
+            try {
+                const res = await fetchWithAuth(`/api/admin/draws/${currentDrawId}/run?use_algorithm=${algo}`, { method: 'POST' });
+                const r = await res.json();
+                
+                document.getElementById('draw-results').classList.remove('hidden');
+                document.getElementById('res-numbers').innerText = r.winning_numbers.join(', ');
+                document.getElementById('res-5').innerText = r.winners_5;
+                document.getElementById('res-4').innerText = r.winners_4;
+                document.getElementById('res-3').innerText = r.winners_3;
+                document.getElementById('res-rollover').innerText = parseFloat(r.jackpot_rollover_for_next).toFixed(2);
+                
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', initAdmin);
+    </script>
+</body>
+</html>

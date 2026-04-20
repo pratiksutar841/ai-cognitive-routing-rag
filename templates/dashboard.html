@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Digital Heroes</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <nav>
+        <div class="logo">Digital Heroes</div>
+        <div class="nav-links">
+            <span id="user-info" style="margin-right: 1.5rem; color: var(--text-muted);"></span>
+            <a href="#" onclick="logout()">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Sub Status -->
+        <div class="dashboard-header glass-card" style="margin-bottom: 2rem;">
+            <div>
+                <h2 style="margin-bottom: 0.5rem;">Welcome back!</h2>
+                <p id="sub-status" style="color: var(--text-muted);">Subscription: Loading...</p>
+            </div>
+            <div>
+                <button class="btn-primary" onclick="toggleSubscription()">Manage Subscription</button>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <!-- Score Entry -->
+            <div class="glass-card">
+                <h3 style="margin-bottom: 1rem; color: var(--primary);">Your Scores</h3>
+                
+                <form id="score-form" onsubmit="submitScore(event)" style="margin-bottom: 1.5rem; display: flex; gap: 1rem;">
+                    <div style="flex: 1;">
+                        <input type="number" id="score_value" class="form-control" placeholder="Stableford Score (1-45)" min="1" max="45" required>
+                    </div>
+                    <div style="flex: 1;">
+                        <input type="date" id="score_date" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Add</button>
+                </form>
+                <div id="score-alert" class="hidden"></div>
+                
+                <div style="background: rgba(0,0,0,0.2); border-radius: 8px; padding: 1rem;">
+                    <h4 style="color: var(--text-muted); margin-bottom: 0.5rem; font-size: 0.9rem;">LATEST 5 SCORES</h4>
+                    <ul id="score-list" style="list-style: none;">
+                        <!-- Injected by JS -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Charity & Draw Stats -->
+            <div style="display: flex; flex-direction: column; gap: 2rem;">
+                <div class="glass-card">
+                    <h3 style="margin-bottom: 1rem; color: #10b981;">Charity Impact</h3>
+                    <p style="color: var(--text-muted); margin-bottom: 1rem;">Allocate a percentage of your monthly fee.</p>
+                    
+                    <form onsubmit="updateCharity(event)">
+                        <select id="charity-select" class="form-control" style="margin-bottom: 1rem;"></select>
+                        <div style="display: flex; gap: 1rem; align-items: center;">
+                            <input type="number" id="charity-percent" class="form-control" value="10" min="10" max="100" style="width: 100px;">
+                            <span>% Contribution</span>
+                            <button type="submit" class="btn-primary" style="margin-left: auto;">Save</button>
+                        </div>
+                    </form>
+                    <div id="charity-alert" class="hidden" style="margin-top: 1rem;"></div>
+                </div>
+
+                <div class="glass-card">
+                    <h3 style="margin-bottom: 1rem; color: var(--accent);">Participation & Winnings</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px;">
+                            <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Total Won</span>
+                            <h2 style="font-size: 1.8rem; margin-top: 0.3rem;">$0.00</h2>
+                        </div>
+                        <div style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px;">
+                            <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Upcoming Draw</span>
+                            <h2 style="font-size: 1.8rem; margin-top: 0.3rem;">01-May</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="sub-modal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; display: flex; align-items: center; justify-content: center;">
+        <div class="glass-card" style="width: 400px;">
+            <h3 style="margin-bottom: 1rem;">Subscription Plan</h3>
+            <select id="sub-type" class="form-control" style="margin-bottom: 1.5rem;">
+                <option value="monthly">Monthly ($10)</option>
+                <option value="yearly">Yearly ($100)</option>
+            </select>
+            <div style="display: flex; gap: 1rem;">
+                <button class="btn-primary" onclick="saveSubscription()" style="flex: 1;">Subscribe</button>
+                <button class="btn-primary" onclick="cancelSubscription()" style="flex: 1; background: #334155;">Cancel Plan</button>
+                <button class="btn-primary" onclick="document.getElementById('sub-modal').classList.add('hidden')" style="background: transparent; border: 1px solid var(--text-muted);">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+    <script>
+        let currentUser = null;
+        
+        async function loadDashboard() {
+            try {
+                const res = await fetchWithAuth('/api/users/me');
+                if(!res) return;
+                currentUser = await res.json();
+                
+                document.getElementById('user-info').innerText = currentUser.email;
+                document.getElementById('sub-status').innerText = currentUser.is_subscribed 
+                    ? `Active (${currentUser.subscription_type}) - Next billing cycle handles automatically.` 
+                    : `Inactive - Subscribe to join the draw.`;
+                
+                if(currentUser.charity_percent) {
+                    document.getElementById('charity-percent').value = currentUser.charity_percent;
+                }
+                
+                loadScores();
+                loadCharities();
+            } catch(e) {
+                console.error(e);
+            }
+        }
+        
+        async function loadScores() {
+            const res = await fetchWithAuth('/api/scores');
+            const scores = await res.json();
+            const list = document.getElementById('score-list');
+            list.innerHTML = '';
+            
+            if(scores.length === 0) {
+                list.innerHTML = '<li style="color: var(--text-muted);">No scores entered yet. Enter 5 to qualify fully.</li>';
+                return;
+            }
+            
+            scores.forEach(s => {
+                const date = new Date(s.date).toLocaleDateString();
+                const li = document.createElement('li');
+                li.style.cssText = 'padding: 0.8rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between;';
+                li.innerHTML = `<span><strong style="color: var(--text-main); font-size: 1.1rem;">${s.score_value}</strong> pts</span> <span style="color: var(--text-muted);">${date}</span>`;
+                list.appendChild(li);
+            });
+        }
+        
+        async function loadCharities() {
+            const res = await fetch('/api/charities');
+            const charities = await res.json();
+            const select = document.getElementById('charity-select');
+            select.innerHTML = '<option value="">Select a Charity</option>';
+            charities.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.innerText = c.name;
+                if(currentUser && currentUser.charity_id === c.id) opt.selected = true;
+                select.appendChild(opt);
+            });
+        }
+
+        async function submitScore(e) {
+            e.preventDefault();
+            const val = document.getElementById('score_value').value;
+            const dt = document.getElementById('score_date').value;
+            // Set time to noon to avoid timezone shift dropping it back a day unnecessarily
+            const combinedDateTime = new Date(`${dt}T12:00:00Z`).toISOString();
+            
+            try {
+                const res = await fetchWithAuth('/api/scores', {
+                    method: 'POST',
+                    body: JSON.stringify({score_value: parseInt(val), date: combinedDateTime})
+                });
+                if(!res.ok) {
+                    const data = await res.json();
+                    throw new Error(data.detail || "Error adding score");
+                }
+                document.getElementById('score_value').value = '';
+                document.getElementById('score_date').value = '';
+                loadScores();
+                showAlert('score-alert', 'Score successfully added!', 'success');
+            } catch(e) {
+                showAlert('score-alert', e.message);
+            }
+        }
+        
+        function toggleSubscription() {
+            document.getElementById('sub-modal').classList.remove('hidden');
+        }
+        
+        async function saveSubscription() {
+            const type = document.getElementById('sub-type').value;
+            await submitSubData(type);
+        }
+        
+        async function cancelSubscription() {
+            await submitSubData(null);
+        }
+        
+        async function submitSubData(type) {
+            const cid = document.getElementById('charity-select').value;
+            const cpercent = document.getElementById('charity-percent').value;
+            
+            try {
+                const res = await fetchWithAuth('/api/users/subscribe', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        subscription_type: type, 
+                        charity_id: parseInt(cid) || 0,
+                        charity_percent: parseFloat(cpercent) || 10
+                    })
+                });
+                if(res.ok) {
+                    document.getElementById('sub-modal').classList.add('hidden');
+                    loadDashboard();
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        async function updateCharity(e) {
+            e.preventDefault();
+            const cid = document.getElementById('charity-select').value;
+            const pct = document.getElementById('charity-percent').value;
+            
+            if(!currentUser.is_subscribed) {
+                showAlert('charity-alert', 'Please subscribe first to set charity impact.');
+                return;
+            }
+            
+            try {
+                const res = await fetchWithAuth('/api/users/subscribe', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        subscription_type: currentUser.subscription_type,
+                        charity_id: parseInt(cid) || 0,
+                        charity_percent: parseFloat(pct)
+                    })
+                });
+                if(res.ok) {
+                    showAlert('charity-alert', 'Charity impact updated!', 'success');
+                }
+            } catch(e) {
+                showAlert('charity-alert', 'Error updating charity impact');
+            }
+        }
+        
+        window.addEventListener('DOMContentLoaded', loadDashboard);
+    </script>
+</body>
+</html>

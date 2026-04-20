@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Heroes - Make an Impact</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .spline-container {
+            width: 100%;
+            height: 400px;
+            background: radial-gradient(circle, rgba(139,92,246,0.2) 0%, rgba(15,23,42,0) 70%);
+            border-radius: 50%;
+            margin: 0 auto;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: -1;
+            filter: blur(60px);
+            animation: pulse 4s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(1); }
+            100% { transform: translate(-50%, -50%) scale(1.1); opacity: 0.8;}
+        }
+
+        .features { padding: 4rem 2rem; }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="logo">Digital Heroes</div>
+        <div class="nav-links">
+            <a href="#how-it-works">How It Works</a>
+            <a href="#impact">Charity Impact</a>
+            <a href="/login" class="btn-primary" style="margin-left: 1rem;">Join the Movement</a>
+        </div>
+    </nav>
+
+    <header class="hero">
+        <div class="spline-container"></div>
+        <h1>Elevate Your Game.<br><span>Amplify Your Impact.</span></h1>
+        <p>Turn your performance into purpose. A next-generation subscription platform combining dynamic rewards, monthly prize pools, and powerful charitable giving.</p>
+        <a href="/login" class="btn-primary" style="font-size: 1.2rem; padding: 1rem 2.5rem;">Subscribe & Play</a>
+    </header>
+
+    <section id="how-it-works" class="features grid-3">
+        <div class="glass-card hidden">
+            <h3 style="color: var(--primary); margin-bottom: 1rem; font-size: 1.5rem;">Track Performance</h3>
+            <p>Sync your top 5 scores. A streamlined dashboard specifically engineered for speed and clarity—no distractions.</p>
+        </div>
+        <div class="glass-card hidden" style="transition-delay: 0.1s;">
+            <h3 style="color: var(--accent); margin-bottom: 1rem; font-size: 1.5rem;">Monthly Draws</h3>
+            <p>Unlock the reward engine. Match your scores algorithmically or randomly against the monthly draw. Jackpots roll over.</p>
+        </div>
+        <div class="glass-card hidden" style="transition-delay: 0.2s;">
+            <h3 style="color: #10b981; margin-bottom: 1rem; font-size: 1.5rem;">Direct Impact</h3>
+            <p>Allocate a percentage of your subscription directly to causes that matter. Total transparency. Real change.</p>
+        </div>
+    </section>
+
+    <script>
+        // Intersection Observer for scroll animations
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.remove('hidden');
+                    entry.target.style.animation = 'fadeUp 0.8s ease-out forwards';
+                }
+            });
+        });
+        
+        document.querySelectorAll('.glass-card').forEach(el => observer.observe(el));
+    </script>
+</body>
+</html>
